@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Bug-to-Test Writer — Agent 04</title>
+<style>
+/* ============================================================================
+   Field Guide to a Workforce of Software Agents — "Playful / Friendly" system.
+   One shared stylesheet for index.html, agents/*.html, and deck.html.
+   Section color system: add s1..s8 to a section (or body) to set --ac/--deep/--tint.
+   ========================================================================== */
+:root{
+  --bg:#FFF8EE;            /* warm cream */
+  --ink:#3B3532;           /* warm charcoal */
+  --ink-soft:#6E6660;      /* secondary text */
+  --card:#FFFFFF;
+  --line:#F0E6D8;
+
+  --r-lg:28px; --r-md:20px; --r-pill:999px;
+
+  --shadow-1:0 1px 2px rgba(59,45,30,.05), 0 6px 18px rgba(59,45,30,.07);
+  --shadow-2:0 2px 4px rgba(59,45,30,.06), 0 14px 34px rgba(59,45,30,.12);
+
+  --font:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","Nunito","Quicksand",system-ui,sans-serif;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+
+  /* default accent (marigold) — overridden by .s1..s8 */
+  --ac:#FFB020; --deep:#9E6800; --tint:#FFF3D9;
+  --mint:#2EC4A0; --mint-deep:#0E7D69; --mint-tint:#DDF6EF;
+  --peri:#6C7BFF; --peri-deep:#4350C9; --peri-tint:#E9ECFF;
+}
+/* Section color system — one hue per kind of work */
+.s1{--ac:#FF6B6B;--deep:#C93F3F;--tint:#FFECE7}   /* coral      — finding & reporting */
+.s2{--ac:#FFB020;--deep:#9E6800;--tint:#FFF3D9}   /* marigold   — deciding what to test */
+.s3{--ac:#6C7BFF;--deep:#4350C9;--tint:#E9ECFF}   /* periwinkle — tracker */
+.s4{--ac:#2EC4A0;--deep:#0E7D69;--tint:#DDF6EF}   /* mint       — screens */
+.s5{--ac:#FF7BAC;--deep:#C43A6F;--tint:#FFE8F1}   /* bubblegum  — grading AI */
+.s6{--ac:#3FB4E8;--deep:#1774A6;--tint:#E0F3FC}   /* sky        — investigating */
+.s7{--ac:#FF8A3D;--deep:#BE5410;--tint:#FFEDDE}   /* tangerine  — reports */
+.s8{--ac:#9B6BF2;--deep:#6C3BC7;--tint:#EFE8FE}   /* violet     — reusable toolkit */
+
+*{margin:0;padding:0;box-sizing:border-box;}
+html{scroll-behavior:smooth;}
+body{font-family:var(--font);background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden;}
+img,svg{max-width:100%;height:auto;}
+a{color:inherit;}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px;}
+.wrap--article{max-width:920px;}
+:focus-visible{outline:3px solid #6C7BFF;outline-offset:3px;border-radius:8px;}
+.muted{color:var(--ink-soft);}
+
+/* inline doc links to external docs */
+a.doclink{color:var(--deep);font-weight:800;text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:2px;text-decoration-color:var(--ac);}
+a.doclink:hover{text-decoration-color:var(--deep);}
+a.doclink::after{content:" ↗";font-size:.8em;font-weight:700;}
+
+/* typography */
+.display{font-weight:800;letter-spacing:-.025em;line-height:1.12;overflow-wrap:break-word;}
+h1.display{font-size:clamp(2.05rem,5vw,3.3rem);letter-spacing:-.03em;line-height:1.06;}
+h2.display{font-size:clamp(1.45rem,2.8vw,2rem);}
+.eyebrow{display:inline-block;font-weight:800;font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;background:#FFE9C7;color:#9E6800;padding:7px 16px;border-radius:var(--r-pill);}
+.lead{font-size:clamp(1.05rem,1.6vw,1.25rem);color:var(--ink-soft);max-width:60ch;font-weight:600;}
+
+/* ---------- Masthead ---------- */
+.masthead{position:sticky;top:0;z-index:50;background:rgba(255,248,238,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line);}
+.masthead__inner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 16px;padding-top:14px;padding-bottom:14px;}
+.masthead__title{display:flex;align-items:center;gap:10px;min-width:0;font-weight:800;font-size:1rem;letter-spacing:-.01em;}
+.masthead__title b{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;background:#FFB020;color:#fff;font-size:.95rem;transform:rotate(-4deg);}
+.masthead__nav{display:flex;gap:8px;}
+.masthead__nav a{text-decoration:none;font-weight:700;font-size:.9rem;padding:8px 16px;border-radius:var(--r-pill);color:var(--ink-soft);transition:background .18s,color .18s;}
+.masthead__nav a:hover{background:#FFECD9;color:var(--ink);}
+.masthead__nav a:first-child{background:var(--ink);color:#FFF8EE;}
+
+/* ---------- Hero (index) ---------- */
+.hero{position:relative;padding:72px 0 56px;overflow:hidden;}
+.hero__blobs{position:absolute;inset:0;pointer-events:none;z-index:0;}
+.hero__blobs svg{position:absolute;}
+.hero .wrap{position:relative;z-index:1;}
+.hero h1.display{max-width:17ch;margin:22px 0 20px;}
+.hero__crew{margin:34px 0 6px;}
+.hero__crew svg{display:block;width:min(520px,100%);}
+.hero__meta{display:flex;flex-wrap:wrap;gap:16px;margin-top:30px;}
+.stat{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:18px 26px 16px;min-width:168px;flex:0 1 auto;}
+.stat .num{font-size:2.3rem;font-weight:800;letter-spacing:-.03em;line-height:1;}
+.stat .lbl{font-size:.85rem;font-weight:700;color:var(--ink-soft);margin-top:6px;}
+.stat--a .num{color:#FF6B6B;} .stat--b .num{color:#2EC4A0;} .stat--c .num{color:#6C7BFF;}
+
+/* ---------- Primer ---------- */
+.primer{padding:26px 0 10px;}
+.primer__grid{display:grid;grid-template-columns:1.35fr 1fr;gap:28px;align-items:center;background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:clamp(26px,4vw,48px);}
+.primer h2.display{font-size:clamp(1.6rem,3vw,2.3rem);margin:14px 0 14px;}
+.primer p{color:var(--ink-soft);font-weight:600;}
+.primer .eyebrow{background:#E9ECFF;color:#4350C9;}
+.primer__figure{position:relative;background:#FFF3D9;border-radius:26px;padding:28px;font-size:clamp(1.1rem,1.8vw,1.35rem);font-weight:800;letter-spacing:-.01em;line-height:1.35;color:#7A5200;}
+.primer__figure::after{content:"";position:absolute;left:38px;bottom:-14px;width:26px;height:26px;background:#FFF3D9;border-radius:50%;}
+.primer__figure::before{content:"";position:absolute;left:26px;bottom:-30px;width:13px;height:13px;background:#FFF3D9;border-radius:50%;}
+
+/* ---------- Sections + roster (index) ---------- */
+.section{padding:58px 0 8px;scroll-margin-top:80px;}
+.section__head{display:flex;align-items:center;gap:18px;flex-wrap:wrap;}
+.section__no{display:inline-flex;align-items:center;justify-content:center;background:var(--ac);color:#FFFDF8;font-weight:800;font-size:.82rem;letter-spacing:.06em;text-transform:uppercase;padding:9px 18px;border-radius:var(--r-pill);}
+.section__head h2.display{font-size:clamp(1.55rem,3vw,2.25rem);}
+.section__desc{color:var(--ink-soft);font-weight:600;max-width:66ch;margin:14px 0 26px;font-size:1.02rem;}
+.roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(255px,1fr));gap:18px;}
+.rcard{position:relative;display:flex;flex-direction:column;gap:10px;background:var(--card);border-radius:var(--r-md);border:2px solid transparent;box-shadow:var(--shadow-1);padding:22px 22px 20px;text-decoration:none;transition:transform .18s,box-shadow .18s,border-color .18s;}
+.rcard:hover{transform:translateY(-5px);box-shadow:var(--shadow-2);border-color:var(--ac);}
+.rcard__no{align-self:flex-start;background:var(--tint);color:var(--deep);font-weight:800;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;padding:5px 12px;border-radius:var(--r-pill);}
+.rcard__name{font-weight:800;font-size:1.16rem;letter-spacing:-.015em;line-height:1.22;}
+.rcard__one{color:var(--ink-soft);font-weight:600;font-size:.92rem;flex:1;}
+.rcard__actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:2px;padding-top:14px;border-top:1.5px solid color-mix(in srgb, var(--ac) 20%, transparent);}
+.rcard__code{display:inline-flex;align-items:center;gap:6px;font-family:ui-monospace,Menlo,monospace;font-weight:700;font-size:.78rem;color:var(--deep);background:var(--tint);padding:6px 12px;border-radius:var(--r-pill);text-decoration:none;transition:background .16s,color .16s;}
+.rcard__code:hover{background:var(--ac);color:#FFFDF8;}
+.rcard--toolkit .rcard__code{background:var(--card);}
+.rcard--toolkit .rcard__code:hover{background:var(--ac);color:#FFFDF8;}
+.rcard__tag{font-weight:800;font-size:.85rem;color:var(--deep);text-decoration:none;transition:transform .18s;}
+.rcard:hover .rcard__tag{transform:translateX(4px);}
+.rcard--toolkit{background:var(--tint);border:2px dashed var(--ac);}
+.rcard--toolkit:hover{border-style:solid;}
+.rcard--toolkit .rcard__no{background:var(--card);}
+.rcard--toolkit::after{content:"Reusable ✦";position:absolute;top:18px;right:18px;background:var(--ac);color:#FFFDF8;font-weight:800;font-size:.66rem;letter-spacing:.08em;text-transform:uppercase;padding:5px 11px;border-radius:var(--r-pill);}
+
+/* ---------- Agent page (plate) ---------- */
+.plate-shell main.wrap{padding-top:8px;}
+.plate__top{display:flex;gap:28px;align-items:flex-start;padding:46px 0 8px;}
+.plate__no{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:112px;height:112px;border-radius:32px;background:var(--ac);color:#FFFDF8;box-shadow:0 10px 26px color-mix(in srgb,var(--ac) 42%,transparent);transform:rotate(-3deg);font-size:2.6rem;font-weight:800;letter-spacing:-.03em;line-height:1;}
+.plate__no small{font-size:.72rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;}
+.plate__title{flex:1 1 auto;min-width:0;}
+.plate__cat{margin-bottom:10px;}
+.chip{display:inline-block;font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;background:var(--tint);color:var(--deep);padding:7px 16px;border-radius:var(--r-pill);}
+.plate__title h1{font-weight:800;font-size:clamp(2rem,5vw,3.3rem);letter-spacing:-.025em;line-height:1.06;margin:0 0 12px;}
+.kicker{display:inline-block;margin-top:16px;font-family:var(--mono);font-size:.8rem;font-weight:600;background:var(--card);color:var(--ink-soft);border:1.5px solid var(--line);padding:6px 14px;border-radius:var(--r-pill);}
+.plate p{color:var(--ink-soft);font-weight:600;max-width:72ch;margin:14px 0;}
+.plate h2.display{font-size:clamp(1.45rem,2.6vw,2rem);margin:56px 0 16px;position:relative;}
+.plate h2.display::after{content:"";display:block;width:52px;height:7px;margin-top:8px;background:var(--ac);border-radius:var(--r-pill);}
+.plate h3.display{font-size:clamp(1.12rem,2vw,1.35rem);margin:30px 0 12px;}
+
+/* before / after */
+.beforeafter{display:grid;grid-template-columns:1fr auto 1fr;gap:16px;align-items:stretch;margin:8px 0 20px;}
+.ba{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:22px 24px;}
+.ba--after{background:var(--tint);}
+.ba__label{display:inline-block;font-weight:800;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;padding:5px 12px;border-radius:var(--r-pill);margin-bottom:12px;background:#F3EDE3;color:var(--ink-soft);}
+.ba--after .ba__label{background:var(--ac);color:#FFFDF8;}
+.ba p{color:var(--ink-soft);font-weight:600;font-size:.95rem;max-width:none;margin:0;}
+.ba--after p{color:#7A5200;}
+.ba__arrow{align-self:center;font-size:1.8rem;font-weight:800;color:var(--ac);}
+
+/* flowchart */
+.flow-lead{color:var(--ink-soft);font-weight:600;margin-bottom:20px;}
+.flow-lead strong{color:var(--deep);}
+.flowchart{display:flex;flex-direction:column;gap:0;margin-bottom:26px;}
+.fc-node{display:flex;align-items:center;gap:18px;width:100%;text-align:left;font-family:var(--font);font-size:1rem;color:var(--ink);background:var(--card);border:2px solid transparent;border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:18px 22px;transition:transform .18s,box-shadow .18s,border-color .18s;}
+button.fc-node{cursor:pointer;}
+.fc-node--live:hover{transform:translateY(-4px);box-shadow:var(--shadow-2);border-color:var(--ac);}
+.fc-node__n{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:14px;background:var(--tint);color:var(--deep);font-weight:800;font-size:.95rem;}
+.fc-node__body{flex:1 1 auto;display:flex;flex-direction:column;gap:8px;min-width:0;}
+.fc-node__t{font-weight:600;color:var(--ink-soft);font-size:.94rem;line-height:1.45;}
+.fc-node__fn{align-self:flex-start;font-family:var(--mono);font-size:.78rem;font-weight:600;background:var(--tint);color:var(--deep);padding:4px 12px;border-radius:var(--r-pill);}
+.fc-node__peek{flex:0 0 auto;align-self:center;white-space:nowrap;font-weight:800;font-size:.85rem;color:var(--deep);transition:transform .18s;}
+.fc-node--live:hover .fc-node__peek{transform:translateX(4px);}
+.fc-arrow{text-align:center;font-size:1.35rem;font-weight:800;color:var(--ac);padding:6px 0;}
+
+/* code modal */
+.code-modal{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;padding:16px;}
+.code-modal[hidden]{display:none;}
+.code-modal__backdrop{position:absolute;inset:0;background:rgba(59,53,50,.5);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);}
+.code-modal__panel{position:relative;z-index:1;width:100%;max-width:960px;max-height:min(88vh,760px);overflow:auto;background:var(--card);border-radius:24px;box-shadow:var(--shadow-2);padding:26px 26px 24px;}
+.code-modal__x{position:absolute;top:14px;right:14px;z-index:2;width:38px;height:38px;border-radius:50%;border:none;cursor:pointer;background:var(--tint);color:var(--deep);font-size:1rem;font-weight:800;font-family:var(--font);transition:background .18s,transform .18s;}
+.code-modal__x:hover{background:var(--ac);color:#FFFDF8;transform:rotate(90deg);}
+.code-modal__grid{display:flex;flex-direction:column;gap:18px;}
+.code-modal__cap{margin-bottom:10px;padding-right:44px;}
+.code-modal__cap code{display:inline-block;font-family:var(--mono);font-size:.85rem;font-weight:700;background:var(--tint);color:var(--deep);padding:6px 14px;border-radius:var(--r-pill);}
+.code-modal__code{background:#38322F;color:#FFF3D9;border-radius:18px;padding:18px 20px;overflow:auto;max-height:56vh;font-family:var(--mono);font-size:.8rem;line-height:1.6;}
+.code-modal__code code{font-family:inherit;white-space:pre;}
+.code-modal__explain{background:var(--tint);border-radius:16px;padding:18px 20px;}
+.code-modal__explain h4{font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;color:var(--deep);margin-bottom:8px;}
+.code-modal__explain p{color:#5c5148;font-weight:600;font-size:.94rem;line-height:1.6;}
+.code-modal__explain p code{font-family:var(--mono);font-size:.86em;background:rgba(255,255,255,.6);padding:1px 6px;border-radius:5px;}
+.code-modal__hint{margin-top:12px;font-size:.8rem;font-weight:600;color:#9a8f84;}
+
+/* see it in action (examples) */
+.specimen{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:24px 26px 26px;margin:0 0 20px;}
+.specimen__cap{display:inline-block;font-weight:800;font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;background:var(--tint);color:var(--deep);padding:7px 16px;border-radius:var(--r-pill);margin-bottom:16px;}
+.specimen__body{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.specimen__io h4{font-weight:800;font-size:.74rem;letter-spacing:.09em;text-transform:uppercase;color:var(--ink-soft);margin-bottom:8px;}
+.specimen__io pre{font-family:var(--font);font-weight:600;font-size:.92rem;line-height:1.5;color:var(--ink-soft);white-space:pre-wrap;overflow-wrap:break-word;background:#FBF5EA;border-radius:16px;padding:16px 18px;}
+.specimen__io:last-child pre{background:var(--tint);color:#7A5200;}
+
+/* runbook */
+.runbook{margin-top:4px;}
+.rb__banner{background:var(--tint);color:#7A5200;font-weight:700;font-size:.95rem;border:2px dashed var(--ac);border-radius:var(--r-md);padding:16px 20px;margin:4px 0 10px;}
+.rb__banner--live{background:var(--mint-tint);color:#0E5A4B;border-color:var(--mint);}
+.rb__prereqs{list-style:none;background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:20px 24px;display:flex;flex-direction:column;gap:10px;}
+.rb__prereqs li{position:relative;padding-left:26px;color:var(--ink-soft);font-weight:600;font-size:.95rem;}
+.rb__prereqs li::before{content:"";position:absolute;left:0;top:.42em;width:12px;height:12px;border-radius:50%;background:var(--ac);}
+.rb__steps{list-style:none;counter-reset:step;display:flex;flex-direction:column;gap:18px;margin-bottom:26px;}
+.rb__step{counter-increment:step;position:relative;background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:22px 24px 20px 74px;}
+.rb__step::before{content:counter(step);position:absolute;left:20px;top:22px;display:flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:13px;background:var(--ac);color:#FFFDF8;font-weight:800;font-size:1.05rem;box-shadow:0 6px 14px color-mix(in srgb,var(--ac) 38%,transparent);}
+.rb__label{font-weight:800;font-size:1.02rem;letter-spacing:-.01em;margin-bottom:12px;}
+.rb__cmd{background:#38322F;border-radius:16px;padding:16px 18px;overflow-x:auto;margin-bottom:12px;}
+.rb__cmd code{font-family:var(--mono);font-size:.8rem;line-height:1.55;color:#FFF3D9;white-space:pre;}
+.rb__why,.rb__run{display:block;color:var(--ink-soft);font-weight:600;font-size:.92rem;line-height:1.62;margin-top:10px;}
+.rb__why span,.rb__run span{display:inline-block;font-weight:800;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:var(--r-pill);margin-right:9px;vertical-align:baseline;position:relative;top:-1px;}
+.rb__why span{background:var(--tint);color:var(--deep);}
+.rb__run--first span{background:var(--mint-tint);color:var(--mint-deep);}
+.rb__run--again span{background:var(--peri-tint);color:var(--peri-deep);}
+.rb__why code,.rb__note code,.rb__list code,.plate p code,.rb__prereqs code{font-family:var(--mono);font-size:.82em;background:#FBF5EA;border-radius:6px;padding:1px 6px;}
+.rb__io{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:8px 0 20px;}
+.rb__io > div{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:8px 24px 20px;}
+.rb__io h3.display{margin-top:16px;}
+.rb__list dt{font-family:var(--mono);font-weight:700;font-size:.84rem;color:var(--deep);background:var(--tint);display:inline-block;padding:3px 10px;border-radius:8px;margin:12px 0 5px;}
+.rb__list dd{color:var(--ink-soft);font-weight:600;font-size:.92rem;}
+.rb__note{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);border-left:6px solid var(--ac);padding:16px 20px;margin-bottom:14px;color:var(--ink-soft);font-weight:600;font-size:.95rem;}
+.rb__note strong{color:var(--ink);}
+.rb__note--wire{border-left-color:var(--peri);}
+.rb__script-moved{color:var(--ink-soft);font-weight:600;font-size:.9rem;font-style:italic;margin-top:4px;}
+.rb__video{margin:6px 0 18px;}
+.rb__video video{width:100%;border-radius:var(--r-lg);box-shadow:var(--shadow-1);display:block;}
+.rb__video-empty{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:var(--card);border:2px dashed var(--ac);border-radius:var(--r-lg);padding:44px 24px;text-align:center;}
+.rb__video-empty span{display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:var(--ac);color:#FFFDF8;font-size:1.3rem;box-shadow:0 8px 20px color-mix(in srgb,var(--ac) 42%,transparent);}
+.rb__video-empty p{color:var(--ink-soft);font-weight:700;max-width:34ch;}
+.rb__video figcaption{margin-top:10px;text-align:center;color:var(--ink-soft);font-weight:600;font-size:.88rem;}
+
+/* under the hood carousel */
+.uh-deck{background:var(--card);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:10px 10px 16px;margin-bottom:8px;}
+.uh-viewport{overflow:hidden;border-radius:20px;}
+.uh-track{display:flex;transition:transform .35s ease;}
+.uh-slide{flex:0 0 100%;min-width:100%;padding:24px 26px 20px;}
+.uh-slide__no{display:inline-block;font-weight:800;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;background:var(--tint);color:var(--deep);padding:5px 12px;border-radius:var(--r-pill);}
+.uh-slide h3.display{margin:12px 0 14px;}
+.uh-io dt{font-weight:800;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--deep);margin-top:12px;}
+.uh-io dd{color:var(--ink-soft);font-weight:600;font-size:.94rem;margin-top:3px;}
+.uh-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 14px 0;}
+.uh-btn{font-family:var(--font);font-weight:800;font-size:.88rem;color:var(--deep);background:var(--tint);border:none;border-radius:var(--r-pill);padding:9px 18px;cursor:pointer;transition:background .18s,color .18s,transform .18s;}
+.uh-btn:hover{background:var(--ac);color:#FFFDF8;transform:translateY(-2px);}
+.uh-dots{display:flex;gap:8px;align-items:center;}
+.uh-dot{width:10px;height:10px;border-radius:var(--r-pill);border:none;cursor:pointer;background:var(--line);padding:0;transition:background .18s,width .18s;}
+.uh-dot.is-on{background:var(--ac);width:24px;}
+.uh-sample{display:grid;grid-template-columns:1fr minmax(220px,300px);gap:24px;align-items:start;}
+.uh-sample__shot{margin:0;}
+.uh-sample__shot img{display:block;width:100%;border-radius:14px;border:1px solid var(--line);box-shadow:var(--shadow-2);}
+.uh-sample__shot figcaption{color:var(--ink-soft);font-weight:700;font-size:.8rem;margin-top:8px;text-align:center;}
+.uh-sample code{background:var(--tint);color:var(--deep);font-family:var(--mono);font-size:.85em;padding:1px 6px;border-radius:6px;}
+
+/* under the hood (fallback string form) */
+.underhood{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:2px 22px;}
+.underhood summary{cursor:pointer;font-weight:800;padding:16px 0;}
+.underhood__body{color:var(--ink-soft);font-weight:600;padding:0 0 18px;}
+
+/* prev / next */
+.platenav{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;margin:44px 0 8px;}
+.platenav a{text-decoration:none;font-weight:800;font-size:.95rem;background:var(--card);border:2px solid transparent;border-radius:var(--r-pill);box-shadow:var(--shadow-1);padding:13px 24px;transition:transform .18s,box-shadow .18s,border-color .18s;}
+.platenav a:hover{transform:translateY(-3px);box-shadow:var(--shadow-2);border-color:var(--ac);}
+
+/* footer */
+.footer{margin-top:64px;padding:34px 0 44px;border-top:1px solid var(--line);text-align:center;color:var(--ink-soft);font-weight:600;font-size:.92rem;}
+
+/* ---------- Toolkit landing (toolkit.html) ---------- */
+.paths{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+.path{display:flex;flex-direction:column;gap:8px;background:var(--card);border-radius:var(--r-md);border:2px solid transparent;box-shadow:var(--shadow-1);padding:26px 26px 22px;text-decoration:none;transition:transform .18s,box-shadow .18s,border-color .18s;}
+.path:hover{transform:translateY(-5px);box-shadow:var(--shadow-2);border-color:var(--ac);}
+.path h3.display{font-size:1.3rem;}
+.path p{color:var(--ink-soft);font-weight:600;font-size:.95rem;flex:1;}
+.path__go{font-weight:800;color:var(--deep);}
+.domains{display:flex;flex-direction:column;gap:14px;}
+.domain{display:flex;gap:20px;align-items:center;justify-content:space-between;background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:22px 26px;}
+.domain h3.display{font-size:1.2rem;margin-bottom:6px;}
+.domain p{color:var(--ink-soft);font-weight:600;font-size:.94rem;max-width:60ch;}
+.domain__reuse{flex:0 0 auto;text-align:center;background:var(--tint);border-radius:16px;padding:14px 20px;min-width:130px;}
+.domain__reuse b{display:block;font-size:1.8rem;font-weight:800;letter-spacing:-.02em;color:var(--deep);}
+.domain__reuse span{display:block;font-size:.78rem;font-weight:700;color:var(--ink-soft);margin-top:2px;}
+.bignums{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;}
+.bignum{background:var(--card);border-radius:var(--r-md);box-shadow:var(--shadow-1);padding:22px 24px;}
+.bignum b{display:block;font-size:2.4rem;font-weight:800;letter-spacing:-.03em;color:var(--ac);line-height:1;margin-bottom:8px;}
+.bignum span{color:var(--ink-soft);font-weight:600;font-size:.92rem;}
+.term,.tree{background:#38322F;color:#FFF3D9;border-radius:var(--r-md);padding:20px 22px;overflow-x:auto;font-family:var(--mono);font-size:.82rem;line-height:1.7;white-space:pre;box-shadow:var(--shadow-1);}
+.term .p{color:var(--ac);font-weight:700;}
+.term .c{color:#A99F94;}
+.tree{color:#DDD3C6;font-size:.8rem;line-height:1.6;}
+
+/* ============ Deck (deck.html) ============ */
+body.deck{scroll-snap-type:y mandatory;overflow-y:auto;height:100vh;}
+.deck .slide{position:relative;min-height:100vh;scroll-snap-align:start;display:flex;align-items:center;justify-content:center;padding:6vh 8vw;}
+.deck .slide:nth-child(8n+1){background:#FFF8EE}.deck .slide:nth-child(8n+2){background:#FFF3D9}.deck .slide:nth-child(8n+3){background:#E9ECFF}.deck .slide:nth-child(8n+4){background:#DDF6EF}.deck .slide:nth-child(8n+5){background:#FFE8F1}.deck .slide:nth-child(8n+6){background:#E0F3FC}.deck .slide:nth-child(8n+7){background:#FFEDDE}.deck .slide:nth-child(8n){background:#EFE8FE}
+.deck .slide__inner{max-width:900px;width:100%;}
+.deck .slide__no{position:absolute;top:5vh;left:8vw;font-weight:800;font-size:.9rem;color:var(--ink-soft);background:rgba(255,255,255,.6);padding:6px 14px;border-radius:var(--r-pill);}
+.deck .slide__brand{position:absolute;bottom:5vh;left:8vw;font-weight:800;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);}
+.deck .slide .eyebrow{margin-bottom:18px;}
+.deck .slide h1.display{font-size:clamp(2.4rem,6vw,4.6rem);margin-bottom:20px;}
+.deck .slide h2.display{font-size:clamp(1.8rem,4.4vw,3.2rem);margin-bottom:18px;}
+.deck .slide .lead{font-size:clamp(1.1rem,2vw,1.5rem);max-width:40ch;}
+.deck .slide .beforeafter{margin-top:28px;}
+.deck .hint{position:fixed;bottom:16px;right:18px;z-index:10;font-weight:700;font-size:.78rem;color:var(--ink-soft);background:rgba(255,255,255,.7);padding:8px 14px;border-radius:var(--r-pill);backdrop-filter:blur(6px);}
+
+/* ============ Responsive ============ */
+@media (max-width:860px){
+  .primer__grid{grid-template-columns:1fr;}
+  .beforeafter{grid-template-columns:1fr;}
+  .ba__arrow{transform:rotate(90deg);justify-self:center;padding:0;}
+  .code-modal__grid{grid-template-columns:1fr;}
+  .code-modal__code{max-height:44vh;}
+  .specimen__body{grid-template-columns:1fr;}
+  .rb__io{grid-template-columns:1fr;}
+  .uh-sample{grid-template-columns:1fr;}
+  .uh-sample__shot{max-width:360px;}
+  .paths{grid-template-columns:1fr;}
+  .domain{flex-direction:column;align-items:flex-start;gap:14px;}
+}
+@media (max-width:560px){
+  .masthead__inner{flex-direction:column;align-items:stretch;gap:8px;}
+  .masthead__title{align-self:stretch;font-size:.92rem;line-height:1.2;}
+  .masthead__nav a{padding:7px 13px;font-size:.85rem;}
+  .hero{padding:48px 0 40px;}
+  .stat{min-width:0;flex:1 1 44%;padding:14px 18px 12px;}
+  .stat .num{font-size:1.9rem;}
+  .section{padding:44px 0 6px;}
+  .rcard--toolkit::after{position:static;align-self:flex-start;order:-1;}
+  .plate__top{flex-direction:column;gap:18px;padding:34px 0 4px;}
+  .plate__no{width:92px;height:92px;border-radius:26px;font-size:2.1rem;}
+  .fc-node{flex-wrap:wrap;padding:16px 18px;}
+  .fc-node__peek{margin-left:60px;}
+  .rb__step{padding:66px 20px 18px 20px;}
+  .rb__step::before{left:18px;top:18px;}
+  .code-modal{padding:10px;}
+  .code-modal__panel{padding:20px 16px 18px;max-height:92vh;}
+  .uh-slide{padding:20px 18px 16px;}
+  .uh-nav{padding:12px 6px 0;}
+}
+@supports not (color: color-mix(in srgb, red 50%, blue)){
+  .plate__no{box-shadow:var(--shadow-2);}
+  .rb__step::before{box-shadow:var(--shadow-1);}
+  .rb__video-empty span{box-shadow:var(--shadow-1);}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto;}
+  .rcard,.rcard__tag,.fc-node,.fc-node__peek,.platenav a,.uh-btn,.uh-track,.code-modal__x{transition:none;}
+  .rcard:hover,.fc-node--live:hover,.platenav a:hover{transform:none;}
+}
+
+</style>
+</head>
+<body class="plate-shell s1">
+
+<header class="masthead"><div class="wrap masthead__inner">
+  <div class="masthead__title"><b>◑</b> Field Guide to Software QA Agents</div>
+  <nav class="masthead__nav">
+    <a href="https://akc031185.github.io/qa-agents/index.html">Contents</a>
+    <a href="https://akc031185.github.io/qa-agents/toolkit.html">Toolkit</a>
+    <a href="https://akc031185.github.io/qa-agents/guides.html">Guides</a>
+    <a href="https://akc031185.github.io/qa-agents/deck.html">Slides</a>
+  </nav>
+</div></header>
+<main class="wrap wrap--article">
+  <article class="plate">
+    <div class="plate__top">
+      <div class="plate__no">04<small>Agent</small></div>
+      <div class="plate__title">
+        <div class="plate__cat"><span class="chip ">Finding &amp; reporting problems</span></div>
+        <h1>The Bug-to-Test Writer</h1>
+        <p class="lead">Turns a bug ticket — text plus screenshots — into a numbered, expected-result test case via a multimodal LLM, tracker-ready.</p>
+        <p class="kicker">Source file: bug-tc-generator-agent.ts</p>
+      </div>
+    </div>
+
+    <p>Fetches a bug from ADO, loads a local briefing on its parent story, extracts up to four screenshots, and sends all of it to Gemini 2.0 Flash multimodal to draft a structured test: title, numbered steps, per-step expected results, and a repro-quality rating. Guarantees a sign-in first step, fills gaps from the story briefing, and falls back to a rule-based skeleton if no LLM key is set.</p>
+
+    <h2 class="display">Why this exists</h2>
+    <div class="beforeafter">
+      <div class="ba ba--before"><div class="ba__label">The chore it removes</div><p>Every fixed bug needs a clean test so a tester can confirm it and re-run it later. But reports are messy — one-line title, no steps, an unexplained screenshot. Turning that into a numbered test with a sensible expected result per step is skilled, tedious work, repeated per bug.</p></div>
+      <div class="ba__arrow">→</div>
+      <div class="ba ba--after"><div class="ba__label">What you get instead</div><p>A complete, ready-to-run test per bug — title, setup, numbered steps each with its own expected result, plus an honest good/partial/poor rating of the original report — serialized as Markdown, a tracker-upload Excel sheet, and optionally Word.</p></div>
+    </div>
+    <p>A written test converts a one-time fix into a permanent regression net, and the reporter-quality leaderboard quietly surfaces who writes clear reports and who needs coaching.</p>
+
+    <h2 class="display">How it works</h2>
+    <p class="flow-lead">Follow the flow — <strong>click any step to see the exact code behind it.</strong></p>
+    <div class="flowchart">
+      <button class="fc-node fc-node--live" data-fc="0" type="button">
+        <span class="fc-node__n">01</span>
+        <span class="fc-node__body">
+          <span class="fc-node__t">Fetches the raw bug work item (<code>$expand=all</code>) and extracts the fields the test needs.</span>
+          <span class="fc-node__fn">fetchBug()</span>
+        </span>
+        <span class="fc-node__peek">view code →</span>
+      </button>
+      <div class="fc-arrow" aria-hidden="true">↓</div>
+      <button class="fc-node fc-node--live" data-fc="1" type="button">
+        <span class="fc-node__n">02</span>
+        <span class="fc-node__body">
+          <span class="fc-node__t">Loads a local briefing on the bug&#39;s parent story to ground gap-filling — summary, acceptance criteria, business rules.</span>
+          <span class="fc-node__fn">loadStoryIntelligence()</span>
+        </span>
+        <span class="fc-node__peek">view code →</span>
+      </button>
+      <div class="fc-arrow" aria-hidden="true">↓</div>
+      <button class="fc-node fc-node--live" data-fc="2" type="button">
+        <span class="fc-node__n">03</span>
+        <span class="fc-node__body">
+          <span class="fc-node__t">Extracts up to four screenshots from the bug HTML — inline data URIs and ADO attachments — as base64.</span>
+          <span class="fc-node__fn">extractScreenshots()</span>
+        </span>
+        <span class="fc-node__peek">view code →</span>
+      </button>
+      <div class="fc-arrow" aria-hidden="true">↓</div>
+      <button class="fc-node fc-node--live" data-fc="3" type="button">
+        <span class="fc-node__n">04</span>
+        <span class="fc-node__body">
+          <span class="fc-node__t">Sends the prompt plus each screenshot to Gemini 2.0 Flash multimodal to draft the numbered test.</span>
+          <span class="fc-node__fn">callGeminiMultimodal()</span>
+        </span>
+        <span class="fc-node__peek">view code →</span>
+      </button>
+      <div class="fc-arrow" aria-hidden="true">↓</div>
+      <button class="fc-node fc-node--live" data-fc="4" type="button">
+        <span class="fc-node__n">05</span>
+        <span class="fc-node__body">
+          <span class="fc-node__t">Assembles the final test case, guaranteeing a sign-in first step and falling back to a skeleton if the LLM is unavailable.</span>
+          <span class="fc-node__fn">generateTestCase()</span>
+        </span>
+        <span class="fc-node__peek">view code →</span>
+      </button>
+      <div class="fc-arrow" aria-hidden="true">↓</div>
+      <button class="fc-node fc-node--live" data-fc="5" type="button">
+        <span class="fc-node__n">06</span>
+        <span class="fc-node__body">
+          <span class="fc-node__t">Aggregates the good/partial/poor ratings per reporter into a scored, ranked leaderboard.</span>
+          <span class="fc-node__fn">buildPersonSummary()</span>
+        </span>
+        <span class="fc-node__peek">view code →</span>
+      </button>
+    </div>
+    <div class="code-modal" id="codeModal" hidden>
+      <div class="code-modal__backdrop" data-close></div>
+      <div class="code-modal__panel" role="dialog" aria-modal="true" aria-labelledby="cmFn">
+        <button class="code-modal__x" data-close aria-label="Close">✕</button>
+        <div class="code-modal__grid">
+          <div class="code-modal__codecol">
+            <div class="code-modal__cap"><code id="cmFn"></code></div>
+            <pre class="code-modal__code"><code id="cmCode"></code></pre>
+          </div>
+          <aside class="code-modal__explain">
+            <h4>What this step does</h4>
+            <p id="cmExplain"></p>
+          </aside>
+        </div>
+      </div>
+    </div>
+    <script type="application/json" id="fcData">[{"fn":"fetchBug()","explain":"The ingest step, hitting the ADO REST API directly rather than through a client wrapper. `$expand=all` is deliberate — it forces ADO to return the **full** field set including the HTML-bearing `System.Description` and `Microsoft.VSTS.TCM.ReproSteps`, which a default fetch omits and which the multimodal draft depends on. Auth is ADO's PAT convention: Basic auth with an **empty username** and the PAT as password (`:${pat}` base64-encoded), which is why the string starts with a bare colon. The `storyRef` regex mines the parent story straight out of the title — `US[_\\s]?(\\d{4,6})` tolerates `US1234`, `US_1234`, or `US 1234`, is case-insensitive, and captures only the digits so downstream code gets a clean number. Every field has a fallback (`priority` defaults to `3`, the rest to `''`) so a sparse ticket still yields a fully-typed `RawBug`.","code":"private async fetchBug(bugId: number): Promise\u003cRawBug> {\n  const pat = ADO_PAT;\n  const org = process.env.ADO_ORGANIZATION || 'my-org';\n  const proj = process.env.ADO_PROJECT || 'MyProject';\n  // $expand=all forces the HTML description + repro fields the draft needs (a plain GET omits them)\n  const url = `https://dev.azure.com/${org}/${proj}/_apis/wit/workitems/${bugId}?$expand=all&api-version=7.1`;\n  // ADO PAT auth: Basic with EMPTY username + PAT as password -> the leading colon is intentional\n  const auth = `Basic ${Buffer.from(`:${pat}`).toString('base64')}`;\n\n  const resp = await fetch(url, { headers: { Authorization: auth } });\n  const data = await resp.json();\n  const f = data.fields || {};\n\n  const title = f['System.Title'] || '';\n  // Tolerates US1234 / US_1234 / US 1234, case-insensitive; captures digits only\n  const storyMatch = title.match(/US[_\\s]?(\\d{4,6})/i);\n  const storyRef = storyMatch ? `US${storyMatch[1]}` : '';\n\n  return {\n    id: bugId, title,\n    priority: f['Microsoft.VSTS.Common.Priority'] || 3, // default to P3 when unset\n    severity: f['Microsoft.VSTS.Common.Severity'] || '',\n    descriptionHtml: f['System.Description'] || '',\n    reproStepsHtml: f['Microsoft.VSTS.TCM.ReproSteps'] || '',\n    storyRef,\n    reportedBy: extractName(f['System.CreatedBy']), // identity object -> plain name\n    // ... plus assignee, tags, and plain-text versions of each field\n  };\n}"},{"fn":"loadStoryIntelligence()","explain":"The grounding step — it pulls **local** context about the parent story so the LLM can fill gaps in a thin bug without hallucinating product behavior. The story-number match has two fallbacks: try the title first, then `bug.storyRef`, and `storyNumMatch[1] || storyNumMatch[0]` copes with both patterns (the title regex has a capture group; the bare `\\d{4,6}` on `storyRef` does not, so index 0 is the number). It probes each configured dir for `US-\u003cnum>.json`, `continue`-ing past misses and returning `empty` (with `found: false`) if none exist — a missing briefing is a normal, non-fatal case. The real point is the **trimming on the way out**: `summary` is capped at 600 chars, criteria to 10, rules to 8, and each array element is flattened to a string (`a.description || String(a)` tolerates both object and plain-string shapes). Only this bounded slice is ever handed to the model — the raw file never leaves disk, which both controls token cost and limits what's exposed.","code":"function loadStoryIntelligence(bug: RawBug): StoryIntelligence {\n  const empty: StoryIntelligence = { storyId: '', storyTitle: '', summary: '', found: false /* ... */ };\n\n  // Try the title's captured group first, then fall back to storyRef (bare \\d has no group -> [0])\n  const storyNumMatch = bug.title.match(/US[_\\s]?(\\d{4,6})/i) || bug.storyRef.match(/\\d{4,6}/);\n  if (!storyNumMatch) return empty;\n  const storyNum = storyNumMatch[1] || storyNumMatch[0];\n\n  for (const [, storyDir] of Object.entries(INTELLIGENCE_DIRS)) {\n    const candidate = path.join(storyDir, `US-${storyNum}.json`);\n    if (!fs.existsSync(candidate)) continue; // missing briefing is normal — try the next dir\n\n    const raw = JSON.parse(fs.readFileSync(candidate, 'utf-8'));\n    return {\n      storyId: String(raw.storyId || storyNum),\n      storyTitle: raw.storyTitle || raw.title || '',\n      summary: (raw.summary || '').slice(0, 600), // bound tokens + exposure — never the whole file\n      // Flatten each element (object OR plain string) then cap the list length\n      acceptanceCriteria: (raw.acceptanceCriteria || []).map((a: any) => a.description || String(a)).slice(0, 10),\n      businessRules: (raw.businessRules || []).map((r: any) => r.description || String(r)).slice(0, 8),\n      found: true,\n    };\n  }\n  return empty; // no briefing found -> found:false, agent proceeds without grounding\n}"},{"fn":"extractScreenshots()","explain":"The multimodal input prep — it harvests images from both HTML fields (`descriptionHtml + reproStepsHtml`) so a screenshot pasted in either place is caught. The `while` loop condition ANDs the regex `exec` with `screenshots.length \u003c MAX_IMAGES`, so the walk **stops early** once four images are collected rather than parsing the whole doc — a real cap on request size and token cost. It handles the two ways ADO embeds images differently: `data:image` URIs are already inline base64, split off after the comma, with a `base64.length > 100` guard that discards tracking pixels or truncated/garbage `src`s; `dev.azure.com` attachment URLs must instead be **fetched with the auth header** (they're access-controlled) and the `arrayBuffer` re-encoded to base64. Inline sources parse their real mime from the URI, while fetched attachments assume `image/png`. Each entry is tagged with its `source` so the prompt can label it.","code":"async function extractScreenshots(bug: RawBug): Promise\u003cBugScreenshot[]> {\n  const screenshots: BugScreenshot[] = [];\n  const combinedHtml = (bug.descriptionHtml || '') + (bug.reproStepsHtml || ''); // catch imgs in EITHER field\n  const imgRegex = /\u003cimg[^>]+src=[\"']([^\"']+)[\"'][^>]*>/gi;\n  const MAX_IMAGES = 4;\n  let match: RegExpExecArray | null;\n\n  // Loop stops as soon as 4 are collected — bounds request size, doesn't parse the whole doc\n  while ((match = imgRegex.exec(combinedHtml)) !== null && screenshots.length \u003c MAX_IMAGES) {\n    const src = match[1];\n    if (src.startsWith('data:image')) {\n      const mimeType = src.match(/data:(image\\/\\w+);base64,/)?.[1] || 'image/png'; // real mime from the URI\n      const base64 = src.split(',')[1]; // everything after the comma is the payload\n      // >100 guard drops tracking pixels / truncated or garbage srcs\n      if (base64 && base64.length > 100) screenshots.push({ mimeType, base64, source: 'inline' });\n    } else if (src.includes('dev.azure.com')) {\n      // Attachment URLs are access-controlled — must fetch WITH auth, then re-encode\n      const resp = await fetch(src, { headers: { Authorization: authHeader } });\n      const base64 = Buffer.from(await resp.arrayBuffer()).toString('base64');\n      screenshots.push({ mimeType: 'image/png', base64, source: 'attachment' }); // assume png for fetched\n    }\n  }\n  return screenshots;\n}"},{"fn":"callGeminiMultimodal()","explain":"The one network call to the model, built to Gemini's `generateContent` shape. The `parts` array interleaves modalities in a single content block: the combined system+user text first, then for each image an `inlineData` part (base64 + mime) **followed by** a text marker like `[Screenshot attached above — inline image]` — that trailing caption is what lets the model reason about *which* screenshot is which instead of seeing anonymous blobs. Two `generationConfig` choices are load-bearing: `temperature: 0.2` keeps the draft near-deterministic (test steps should be stable, not creative), and `maxOutputTokens: 8192` leaves room for a long numbered test with per-step expected results without truncation. The response is dug out defensively — `data.candidates?.[0]?.content?.parts?.[0]?.text || ''` returns `''` rather than throwing if Gemini blocks the response or returns no candidate, which is exactly the empty string the caller's parse-or-fallback path is written to handle.","code":"async function callGeminiMultimodal(systemText: string, userText: string, images: BugScreenshot[]) {\n  const parts: any[] = [{ text: systemText + '\\n\\n' + userText }]; // text first...\n\n  for (const img of images) {\n    parts.push({ inlineData: { mimeType: img.mimeType, data: img.base64 } }); // ...then image bytes...\n    parts.push({ text: `[Screenshot attached above — ${img.source} image]` }); // ...then a label so the model can tell them apart\n  }\n\n  const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GOOGLE_API_KEY}`;\n  const response = await fetch(url, {\n    method: 'POST',\n    headers: { 'Content-Type': 'application/json' },\n    // temp 0.2 = near-deterministic steps; 8192 tokens = room for a full numbered test\n    body: JSON.stringify({ contents: [{ parts }], generationConfig: { maxOutputTokens: 8192, temperature: 0.2 } }),\n  });\n\n  const data = await response.json();\n  // Defensive dig: '' (not a throw) if blocked/no candidate — caller falls back on empty\n  const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || '';\n  return { answer, timeMs: Date.now(), model: 'gemini-2.0-flash' };\n}"},{"fn":"generateTestCase()","explain":"The orchestrator that ties context-gathering, the model call, and normalization together — and it's built so the agent **always** produces a usable test, never nothing. The LLM path is guarded twice: `GOOGLE_API_KEY` gates whether Gemini is even called (no key → straight to `buildFallbackTestCase`), and the second `if (!llmOutput)` catches the case where the key exists but `parseLLMJson` fails on malformed model output — both collapse to the same rule-based skeleton. Screenshots are only extracted when `input.includeScreenshots` is set (the `--no-screenshots` escape hatch). The post-processing is the invariant that makes every emitted test runnable: if the first step's `action` doesn't mention `navigate`, it `unshift`s a canonical sign-in step and then **renumbers the whole array** so `stepNumber` stays 1..N contiguous — a tester can't run step 3 without first being logged in. `qualityAssessment` defaults to `'poor'` so a rating is never absent.","code":"private async generateTestCase(bug: RawBug, input: AgentInput): Promise\u003cGeneratedTestCase> {\n  const intel = loadStoryIntelligence(bug);\n  const systemPrompt = buildSystemPrompt(input.appUrl);\n  const userPrompt = buildUserPrompt(bug, intel);\n\n  let screenshots: BugScreenshot[] = [];\n  if (input.includeScreenshots) screenshots = await extractScreenshots(bug); // --no-screenshots skips this\n\n  // Guard 1: no API key -> skip Gemini entirely, use the rule-based skeleton\n  let llmOutput = GOOGLE_API_KEY\n    ? parseLLMJson\u003cLLMTestCaseOutput>((await callGeminiMultimodal(systemPrompt, userPrompt, screenshots)).answer)\n    : buildFallbackTestCase(bug, input.appUrl);\n\n  if (!llmOutput) llmOutput = buildFallbackTestCase(bug, input.appUrl); // Guard 2: key present but parse failed\n\n  const steps = (llmOutput.steps || []).map(s => ({ ...s })); // clone so renumbering doesn't mutate source\n\n  // Invariant: step 1 is ALWAYS sign-in — insert + renumber if the model forgot\n  if (steps.length === 0 || !steps[0].action.toLowerCase().includes('navigate')) {\n    steps.unshift({\n      stepNumber: 1,\n      action: `Navigate to ${input.appUrl} and sign in with your organization's SSO credentials.`,\n      expectedResult: 'The app home page loads with the main navigation visible.',\n    });\n    steps.forEach((s, idx) => { s.stepNumber = idx + 1; }); // keep numbering 1..N contiguous\n  }\n\n  return { bugId: bug.id, title: llmOutput.title, steps, qualityAssessment: llmOutput.qualityAssessment || 'poor' } as GeneratedTestCase;\n}"},{"fn":"buildPersonSummary()","explain":"The leaderboard builder — it turns the per-bug `qualityAssessment` ratings into a per-reporter quality score. The bucketing exploits the fact that `qualityAssessment` is exactly one of `good`/`partial`/`poor`, so `map.get(name)![tc.qualityAssessment]++` uses the rating string **as the object key** to increment the right counter in one line, with `reportedBy || 'Unknown'` catching unattributed tickets. The score is a weighted average where `partial` counts as **half** a good report (`counts.good + counts.partial * 0.5`) over `total`, scaled to a 0–100 percentage — so someone with all-`good` reports scores 100 and all-`poor` scores 0. The `total > 0` guard is defensive against an empty bucket. The final sort is descending by `score`, with `b.total - a.total` as the tiebreak so that among equal scores the higher-volume reporter ranks first — rewarding a sustained track record over a lucky one-off.","code":"private buildPersonSummary(testCases: GeneratedTestCase[]) {\n  const map = new Map\u003cstring, { good: number; partial: number; poor: number }>();\n\n  for (const tc of testCases) {\n    const name = tc.reportedBy || 'Unknown'; // attribute unlabeled tickets somewhere\n    if (!map.has(name)) map.set(name, { good: 0, partial: 0, poor: 0 });\n    // qualityAssessment is 'good'|'partial'|'poor' — use it directly as the counter key\n    map.get(name)![tc.qualityAssessment]++;\n  }\n\n  return Array.from(map.entries())\n    .map(([name, counts]) => {\n      const total = counts.good + counts.partial + counts.poor;\n      // Score: good=100%, partial=50%, poor=0% — weighted average (partial = half a good)\n      const score = total > 0 ? Math.round(((counts.good + counts.partial * 0.5) / total) * 100) : 0;\n      return { name, total, ...counts, score };\n    })\n    // Rank by score desc; higher volume breaks ties so a track record beats a one-off\n    .sort((a, b) => b.score - a.score || b.total - a.total);\n}"}]</script>
+
+    <h2 class="display">See it in action</h2>
+    
+    <figure class="specimen">
+      <figcaption class="specimen__cap">One-line bug, zero steps → real test</figcaption>
+      <div class="specimen__body">
+        <div class="specimen__io"><h4>What goes in</h4><pre>Bug #204 `Summary button does nothing`, no repro steps, one screenshot.</pre></div>
+        <div class="specimen__io"><h4>What comes out</h4><pre>Test `Verify the Summary button produces a summary`: step 1 sign-in, steps to open a session and click Summary, each with an expected result — rated `poor` (no original steps). The screenshot fed the multimodal draft.</pre></div>
+      </div>
+    </figure>
+
+    <figure class="specimen">
+      <figcaption class="specimen__cap">Well-written bug, faithful turnaround</figcaption>
+      <div class="specimen__body">
+        <div class="specimen__io"><h4>What goes in</h4><pre>Bug #318 with clear numbered steps and an error-state screenshot.</pre></div>
+        <div class="specimen__io"><h4>What comes out</h4><pre>A step-by-step test mirroring the reporter&#39;s steps and confirming correct behavior, rated `good`, plus a tracker-upload `.xlsx` row.</pre></div>
+      </div>
+    </figure>
+
+    <figure class="specimen">
+      <figcaption class="specimen__cap">Reporter-quality leaderboard</figcaption>
+      <div class="specimen__body">
+        <div class="specimen__io"><h4>What goes in</h4><pre>`--bug-ids` with ten tickets from several reporters.</pre></div>
+        <div class="specimen__io"><h4>What comes out</h4><pre>Ten generated tests plus a ranked table of each reporter&#39;s good/partial/poor mix and weighted score — a data-backed nudge on report quality.</pre></div>
+      </div>
+    </figure>
+
+    <h2 class="display">Run it &amp; wire it in</h2>
+    <section class="runbook">
+    <div class="rb__banner rb__banner--ref">
+      This was an internal tool: the steps are real, but running it needs access to the system it targets (your tracker, the app’s API, the designs). Treat it as a faithful how-it-ran guide.
+    </div>
+    <h3 class="display">Before you start</h3>
+    <ul class="rb__prereqs"><li>Node ≥ 18 and a terminal (macOS/Linux shell or Windows PowerShell).</li><li>An <a class="doclink" href="https://learn.microsoft.com/en-us/azure/devops/boards/get-started/what-is-azure-boards" target="_blank" rel="noopener">Azure DevOps</a> org/project and a <strong>PAT</strong> with work-item read scope.</li><li>One or more bug IDs — already-filed tickets with at least a title and, ideally, a description or screenshots.</li><li>A <strong>Google Gemini API key</strong> — bug text and screenshots are sent to the multimodal model to draft the test; without a key it drops to a rule-based skeleton.</li></ul>
+
+    <h3 class="display">Step by step</h3>
+    <ol class="rb__steps">
+      <li class="rb__step">
+        <div class="rb__label">Install Node.js — the runtime.</div>
+        <pre class="rb__cmd"><code># macOS (with Homebrew):
+brew install node
+
+# or download the LTS installer from nodejs.org, then check it worked:
+node -v   # should print v18 or higher</code></pre>
+        <div class="rb__why"><span>Why</span> The agent is TypeScript on Node. One-time per machine.</div>
+        <div class="rb__run rb__run--first"><span>First run</span> First time only, on a new machine.</div>
+        
+      </li>
+      <li class="rb__step">
+        <div class="rb__label">Clone and install dependencies.</div>
+        <pre class="rb__cmd"><code>cd path/to/the-agents
+npm install</code></pre>
+        <div class="rb__why"><span>Why</span> <code>npm install</code> pulls the ADO client, the Gemini client, and the <code>xlsx</code>/Word writers into <code>node_modules</code>.</div>
+        <div class="rb__run rb__run--first"><span>First run</span> Full install, a minute or two.</div>
+        <div class="rb__run rb__run--again"><span>Re-run</span> No-op once installed, unless the dependency list changed.</div>
+      </li>
+      <li class="rb__step">
+        <div class="rb__label">Export the ADO target and the Gemini key (environment variables).</div>
+        <pre class="rb__cmd"><code>export ADO_ORGANIZATION=my-org
+export ADO_PROJECT=&quot;My Project&quot;
+export ADO_PAT=your-access-token
+export GOOGLE_API_KEY=your-gemini-key</code></pre>
+        <div class="rb__why"><span>Why</span> Read at startup to resolve the board and the drafting model. Leave <code>GOOGLE_API_KEY</code> unset and it still runs on the rule-based fallback.</div>
+        
+        
+      </li>
+      <li class="rb__step">
+        <div class="rb__label">Dry-run to fetch the bugs — no LLM call.</div>
+        <pre class="rb__cmd"><code>npm run bug:tc -- --bug-ids &quot;4397,4262,4488&quot; --dry-run</code></pre>
+        <div class="rb__why"><span>Why</span> <code>--dry-run</code> fetches and reads the bugs only — no Gemini call, no files — a quick check that the IDs and access resolve.</div>
+        
+        
+      </li>
+      <li class="rb__step">
+        <div class="rb__label">Generate the real test cases.</div>
+        <pre class="rb__cmd"><code>npm run bug:tc -- --bug-ids &quot;4397,4262,4488&quot;
+# skip sending screenshots to the AI:
+npm run bug:tc -- --bug-ids &quot;4397&quot; --no-screenshots
+# also produce a Word document:
+npm run bug:tc:word -- --bug-ids &quot;4397&quot;</code></pre>
+        <div class="rb__why"><span>Why</span> The real run — one LLM-drafted test per bug ID, each starting with sign-in and ending with the fix confirmed.</div>
+        
+        <div class="rb__run rb__run--again"><span>Re-run</span> No caching — the same IDs re-fetch and re-draft from scratch, so an improved bug description flows through on the next run.</div>
+      </li>
+      <li class="rb__step">
+        <div class="rb__label">Open the generated tests.</div>
+        <pre class="rb__cmd"><code>open ./outputs/reports/bug-tc/BugTC_&lt;timestamp&gt;.md
+open ./outputs/reports/bug-tc/BugTC_ADO_Upload_&lt;timestamp&gt;.xlsx</code></pre>
+        <div class="rb__why"><span>Why</span> The <code>.md</code> is the readable draft; the <code>.xlsx</code> is pre-shaped for bulk upload into the tracker as real test cases.</div>
+        
+        
+      </li>
+    </ol>
+
+    <div class="rb__io grid cols-2">
+      <div><h3 class="display">What you give it</h3><dl class="rb__list"><dt>--bug-ids &lt;ids&gt;</dt><dd>Comma-separated bug IDs to generate tests for (required).</dd><dt>--app-url &lt;url&gt;</dt><dd>Environment URL the generated test&#39;s sign-in step points at.</dd><dt>--no-screenshots</dt><dd>Skip extracting and sending screenshots — text-only draft.</dd><dt>--word</dt><dd>Also serialize a <code>.docx</code>.</dd><dt>--dry-run</dt><dd>Fetch bugs only — skip the LLM generation step.</dd><dt>environment variables</dt><dd>Org/project target, the PAT, and the Gemini key.</dd></dl></div>
+      <div><h3 class="display">What comes back</h3><dl class="rb__list"><dt>BugTC_&lt;timestamp&gt;.json</dt><dd>Full structured test cases — title, steps, expected results, repro-quality rating per bug.</dd><dt>BugTC_&lt;timestamp&gt;.md</dt><dd>The same tests rendered to read and follow.</dd><dt>BugTC_ADO_Upload_&lt;timestamp&gt;.xlsx</dt><dd>Tracker-shaped sheet for bulk-uploading the tests as real test cases.</dd><dt>BugTC_&lt;timestamp&gt;.docx</dt><dd>Shareable Word version, only with <code>--word</code>.</dd></dl></div>
+    </div>
+
+    <div class="rb__note"><strong>Running it again.</strong> No caching — the same bug ID re-fetches the ticket and re-drafts from scratch, so an improved description or a newly-added screenshot flows through automatically on re-run.</div>
+    <div class="rb__note rb__note--wire"><strong>Plug it into your stack.</strong> Trigger it the moment a bug flips to Resolved (an ADO webhook or state-change hook) with that bug&#39;s ID, then hand the <code>.xlsx</code> to your bulk test-case importer — &#39;fixed&#39; becomes &#39;has a permanent regression test&#39; with no manual writing in between.</div>
+    <h3 class="display">Watch it run</h3>
+    <figure class="rb__video">
+      <div class="rb__video-empty"><span>▶</span><p>Walkthrough video coming. Recording script is written and ready.</p></div>
+      <figcaption>A 2-3 minute screen recording: a messy bug report becomes a numbered, ready-to-run test via multimodal LLM.</figcaption>
+    </figure>
+    <p class="rb__script-moved">The shot-by-shot recording script is kept internally (in <code>_internal/recording-scripts.md</code>), not on this page.</p></section>
+
+    <h2 class="display">Under the hood — for the curious</h2>
+    <p class="flow-lead">A slide for each moving part. Slide back and forth.</p>
+    <section class="uh-deck" data-uh-deck>
+      <div class="uh-viewport"><div class="uh-track">
+      <article class="uh-slide" data-uh="0">
+        <div class="uh-slide__no">1 / 5</div>
+        <h3 class="display">Fetch the bug from ADO</h3>
+        <dl class="uh-io">
+          <dt>When it runs</dt><dd>First, per bug ID.</dd>
+          <dt>Takes in</dt><dd>A bug ID.</dd>
+          <dt>Shows out</dt><dd>Title, description, repro steps, priority, severity, reporter — via the REST API with <code>$expand=all</code>.</dd>
+        </dl>
+      </article>
+      <article class="uh-slide" data-uh="1">
+        <div class="uh-slide__no">2 / 5</div>
+        <h3 class="display">Load local story briefing</h3>
+        <dl class="uh-io">
+          <dt>When it runs</dt><dd>Right after fetch.</dd>
+          <dt>Takes in</dt><dd>The bug&#39;s linked user story number.</dd>
+          <dt>Shows out</dt><dd>A trimmed local <code>US-&lt;num&gt;.json</code> — summary, flows, rules, acceptance criteria — for gap-filling, never sent wholesale to the model.</dd>
+        </dl>
+      </article>
+      <article class="uh-slide" data-uh="2">
+        <div class="uh-slide__no">3 / 5</div>
+        <h3 class="display">Extract screenshots</h3>
+        <dl class="uh-io">
+          <dt>When it runs</dt><dd>Unless <code>--no-screenshots</code>.</dd>
+          <dt>Takes in</dt><dd>Images embedded in or attached to the bug.</dd>
+          <dt>Shows out</dt><dd>Up to four base64 images (inline or attachment), ready to attach to the request.</dd>
+        </dl>
+      </article>
+      <article class="uh-slide" data-uh="3">
+        <div class="uh-slide__no">4 / 5</div>
+        <h3 class="display">Draft with the multimodal LLM</h3>
+        <dl class="uh-io">
+          <dt>When it runs</dt><dd>Once context is assembled.</dd>
+          <dt>Takes in</dt><dd>Bug text, screenshots, story summary.</dd>
+          <dt>Shows out</dt><dd>A structured test case — title, numbered steps with expected results, repro-quality rating — from Gemini 2.0 Flash (or the rule-based fallback).</dd>
+        </dl>
+      </article>
+      <article class="uh-slide" data-uh="4">
+        <div class="uh-slide__no">5 / 5</div>
+        <h3 class="display">Serialize the batch</h3>
+        <dl class="uh-io">
+          <dt>When it runs</dt><dd>Last, over the whole batch.</dd>
+          <dt>Takes in</dt><dd>Every generated test case.</dd>
+          <dt>Shows out</dt><dd>Markdown, a tracker-upload <code>.xlsx</code>, optionally <code>.docx</code> — plus the weighted reporter-quality leaderboard.</dd>
+        </dl>
+      </article></div></div>
+      <div class="uh-nav">
+        <button class="uh-btn" data-uh-prev aria-label="Previous">‹ Back</button>
+        <span class="uh-dots"><button class="uh-dot is-on" data-uh-dot="0" aria-label="Slide 1"></button><button class="uh-dot" data-uh-dot="1" aria-label="Slide 2"></button><button class="uh-dot" data-uh-dot="2" aria-label="Slide 3"></button><button class="uh-dot" data-uh-dot="3" aria-label="Slide 4"></button><button class="uh-dot" data-uh-dot="4" aria-label="Slide 5"></button></span>
+        <button class="uh-btn" data-uh-next aria-label="Next">Next ›</button>
+      </div>
+    </section>
+
+    <nav class="platenav">
+      <a href="https://akc031185.github.io/qa-agents/agents/the-release-readiness-inspector.html">← The Release-Readiness Inspector</a>
+      <a href="https://akc031185.github.io/qa-agents/agents/the-test-scout.html">The Test Scout →</a>
+    </nav>
+  </article>
+</main>
+<script>
+(function(){
+  // --- code preview modal (flowchart) ---
+  var modal = document.getElementById('codeModal');
+  var dataEl = document.getElementById('fcData');
+  if (modal && dataEl) {
+    var data = JSON.parse(dataEl.textContent);
+    var cmFn = document.getElementById('cmFn'), cmCode = document.getElementById('cmCode'), cmExplain = document.getElementById('cmExplain');
+    function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+    function open(i){ var d = data[i]; if(!d) return; cmFn.textContent = d.fn || 'code'; cmCode.textContent = d.code || ''; cmExplain.innerHTML = esc(d.explain || '').replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>'); modal.hidden = false; document.body.style.overflow='hidden'; }
+    function close(){ modal.hidden = true; document.body.style.overflow=''; }
+    document.querySelectorAll('.fc-node--live').forEach(function(n){ n.addEventListener('click', function(){ open(+n.getAttribute('data-fc')); }); });
+    modal.querySelectorAll('[data-close]').forEach(function(b){ b.addEventListener('click', close); });
+    document.addEventListener('keydown', function(e){ if(e.key==='Escape' && !modal.hidden) close(); });
+  }
+  // --- under-the-hood carousel ---
+  var deck = document.querySelector('[data-uh-deck]');
+  if (deck) {
+    var track = deck.querySelector('.uh-track');
+    var slides = deck.querySelectorAll('.uh-slide');
+    var dots = deck.querySelectorAll('.uh-dot');
+    var i = 0;
+    function go(n){ i = Math.max(0, Math.min(slides.length-1, n)); track.style.transform = 'translateX(' + (-i*100) + '%)'; dots.forEach(function(d,j){ d.classList.toggle('is-on', j===i); }); }
+    deck.querySelector('[data-uh-prev]').addEventListener('click', function(){ go(i-1); });
+    deck.querySelector('[data-uh-next]').addEventListener('click', function(){ go(i+1); });
+    dots.forEach(function(d,j){ d.addEventListener('click', function(){ go(j); }); });
+  }
+})();
+</script>
+</body></html>
